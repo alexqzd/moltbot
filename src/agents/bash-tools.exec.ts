@@ -19,7 +19,7 @@ import {
   resolveExecApprovals,
   resolveExecApprovalsFromFile,
 } from "../infra/exec-approvals.js";
-import { requestHeartbeatNow } from "../infra/heartbeat-wake.js";
+import { requestHeartbeatNow, isHeartbeatRunning } from "../infra/heartbeat-wake.js";
 import { buildNodeShellCommand } from "../infra/node-shell.js";
 import {
   getShellPathFromLoginShell,
@@ -318,7 +318,10 @@ function maybeNotifyOnExit(session: ProcessSession, status: "completed" | "faile
     ? `Exec ${status} (${session.id.slice(0, 8)}, ${exitLabel}) :: ${output}`
     : `Exec ${status} (${session.id.slice(0, 8)}, ${exitLabel})`;
   enqueueSystemEvent(summary, { sessionKey });
-  requestHeartbeatNow({ reason: `exec:${session.id}:exit` });
+  // Don't trigger heartbeat if we're already inside a heartbeat run to prevent loops
+  if (!isHeartbeatRunning()) {
+    requestHeartbeatNow({ reason: `exec:${session.id}:exit` });
+  }
 }
 
 function createApprovalSlug(id: string) {
@@ -337,7 +340,10 @@ function emitExecSystemEvent(text: string, opts: { sessionKey?: string; contextK
   const sessionKey = opts.sessionKey?.trim();
   if (!sessionKey) return;
   enqueueSystemEvent(text, { sessionKey, contextKey: opts.contextKey });
-  requestHeartbeatNow({ reason: "exec-event" });
+  // Don't trigger heartbeat if we're already inside a heartbeat run to prevent loops
+  if (!isHeartbeatRunning()) {
+    requestHeartbeatNow({ reason: "exec-event" });
+  }
 }
 
 async function runExecProcess(opts: {

@@ -68,3 +68,7 @@ export function hasHeartbeatWakeHandler() {
 export function hasPendingHeartbeatWake() {
   return pendingReason !== null || Boolean(timer) || scheduled;
 }
+
+export function isHeartbeatRunning() {
+  return running;
+}
